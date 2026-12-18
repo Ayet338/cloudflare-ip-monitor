@@ -1,0 +1,40 @@
+name: Cloudflare IP Monitor
+
+on:
+  schedule:
+    # Her gün 06:00 UTC saatinde çalışır (İstanbul saatiyle 09:00)
+    - cron: "0 6 * * *"
+  workflow_dispatch: # İstediğiniz zaman manuel olarak çalıştırmak için
+
+permissions:
+  contents: write
+
+jobs:
+  check-cloudflare-ips:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kurulumu
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: İzleme betiğini çalıştır
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: python monitor.py
+
+      - name: Değişiklik varsa güncel IP listesini kaydet
+        run: |
+          if git status --porcelain | grep -q "data/cloudflare_ips.json"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/cloudflare_ips.json
+            git commit -m "Cloudflare IP listesi güncellendi"
+            git push
+          else
+            echo "Kaydedilecek değişiklik yok."
+          fi
