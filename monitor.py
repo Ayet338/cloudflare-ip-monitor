@@ -15,8 +15,10 @@ SLACK_WEBHOOK_URL = os.environ.get("SLACK_WEBHOOK_URL")
 def fetch_cloudflare_ips() -> list[str]:
     """Cloudflare IP adreslerini çeker ve sıralı tek bir liste döndürür."""
     ips = []
+    headers = {"User-Agent": "Mozilla/5.0"}
     for url in CLOUDFLARE_URLS:
-        with urllib.request.urlopen(url, timeout=15) as response:
+        request = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(request, timeout=15) as response:
             text = response.read().decode("utf-8")
             ips.extend(line.strip() for line in text.splitlines() if line.strip())
     return sorted(set(ips))
